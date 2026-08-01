@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ap_SKmanager — Soft-selection aware skin weights manager for Maya</title>
+<meta name="description" content="A skin weights manager for Maya 2023–2027. Move, add, smooth, average and hammer weights on any selection — with full Soft Selection falloff on every operation. Try the workflow in your browser.">
+<meta property="og:title" content="ap_SKmanager — Skin weights manager for Maya">
+<meta property="og:description" content="Paint less. Fix faster. Every operation respects your falloff. Try the interactive demo.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141414; --bg2:#1a1a1a; --panel:#232323; --panelDark:#1b1b1b;
+  --line:#333; --line2:#3a3a3a; --btn:#3a3a3a; --op:#2f4f4f;
+  --fg:#e8e8e8; --muted:#9aa0a6; --accent:#00bfff;
+  --j0:#8b82ff; --j1:#25b487; --j2:#e2703f;
+  --max:1120px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 1.25rem}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.15;letter-spacing:-0.02em}
+h1{font-size:2.1rem}
+h2{font-size:1.55rem;margin-bottom:.6rem}
+h3{font-size:1.05rem;font-weight:500}
+p{color:#c9c9c9}
+.mono{font-family:"IBM Plex Mono",monospace}
+a{color:var(--accent)}
+
+header.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(20,20,20,.92);backdrop-filter:blur(8px);z-index:20}
+.topin{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1.25rem;max-width:var(--max);margin:0 auto}
+.brand{font-family:"IBM Plex Mono",monospace;font-size:.95rem;color:var(--fg)}
+.brand b{color:var(--accent);font-weight:500}
+
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.3rem;border-radius:6px;background:var(--accent);color:#04222e;font-weight:700;font-family:"Space Grotesk",sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .12s ease,filter .12s ease}
+.cta:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.cta.ghost{background:transparent;color:var(--fg);border:1px solid var(--line2);font-weight:500}
+.cta.ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+.hero{padding:3.5rem 0 2rem;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) .5px,transparent .5px),linear-gradient(90deg,var(--line) .5px,transparent .5px);background-size:56px 56px;opacity:.25;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 75%)}
+.hero>*{position:relative}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem}
+.hero p.lead{font-size:1.12rem;max-width:60ch;margin-top:1rem}
+.badges{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.6rem}
+.badge{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:.3rem .75rem}
+.herocta{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.8rem}
+.price{font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--muted);align-self:center}
+
+section{padding:3rem 0}
+.sechead{margin-bottom:1.6rem}
+.sechead p{color:var(--muted);max-width:62ch;margin-top:.4rem}
+
+.demo{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stage{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:.5rem}
+@media(min-width:1000px){.stage{grid-template-columns:minmax(0,1fr) 320px}}
+
+.viewport{background:#101010;border:1px solid var(--line2);border-radius:8px;padding:10px;position:relative}
+canvas#vp{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;border-radius:4px}
+.vpbar{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line)}
+.vpbar label{font-size:.82rem;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.vpbar .grow{flex:1 1 160px;display:flex;align-items:center;gap:.5rem}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:var(--line2);border-radius:99px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
+.val{font-family:"IBM Plex Mono",monospace;font-size:.8rem;min-width:34px;text-align:right;color:var(--fg)}
+.modes{display:flex;gap:.4rem}
+.modes button{font-family:"IBM Plex Mono",monospace;font-size:.78rem;padding:.4rem .7rem;min-height:34px;border-radius:5px;background:var(--btn);color:var(--fg);border:1px solid var(--line2);cursor:pointer}
+.modes button.on{background:var(--accent);color:#04222e;border-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:.45rem;font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+
+.panel{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:8px;align-self:start}
+.panel .head{color:var(--accent);font-weight:500;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+.panel .meta{color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:12px}
+.panel button{background:var(--btn);border:1px solid var(--line2);border-radius:5px;padding:7px 8px;color:var(--fg);font-size:12.5px;font-family:"IBM Plex Sans",sans-serif;cursor:pointer;min-height:36px;transition:background .1s,color .1s}
+.panel button:hover{background:var(--accent);color:#000}
+.panel button.op{background:var(--op)}
+.row{display:flex;gap:6px}
+.row>*{flex:1}
+.jtable{background:var(--panelDark);border:1px solid var(--line2);border-radius:4px;overflow:hidden;min-height:150px}
+.jhead{display:flex;background:#2a2a2a;padding:5px 8px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted)}
+.jhead span:last-child{margin-left:auto}
+.jrow{display:flex;align-items:center;gap:7px;padding:6px 8px;border-top:1px solid #2a2a2a;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:12px}
+.jrow:hover{background:#242424}
+.jrow.sel{background:#1c3a44}
+.jrow.tgt{background:#12414f;box-shadow:inset 2px 0 0 var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.jrow .w{margin-left:auto;color:var(--muted)}
+.status{color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;min-height:32px}
+.slid{display:flex;align-items:center;gap:8px}
+.slid span:first-child{font-size:12px;color:var(--muted);min-width:52px}
+
+.steps{display:grid;gap:.7rem;grid-template-columns:1fr;margin-top:1.4rem}
+@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{border:1px solid var(--line2);border-left:2px solid var(--accent);border-radius:0 6px 6px 0;padding:.8rem 1rem;background:#191919}
+.step b{display:block;font-family:"IBM Plex Mono",monospace;font-size:.75rem;color:var(--accent);letter-spacing:.08em;margin-bottom:.25rem}
+.step p{font-size:.9rem;color:#c4c4c4;line-height:1.5}
+
+.grid{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.grid.three{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:1.1rem 1.2rem}
+.card h3{margin-bottom:.35rem}
+.card p{font-size:.92rem;color:#bdbdbd;line-height:1.55}
+.card .tag{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:.5rem}
+
+table.spec{width:100%;border-collapse:collapse;font-size:.92rem}
+table.spec td{padding:.6rem .2rem;border-bottom:1px solid var(--line);vertical-align:top}
+table.spec td:first-child{color:var(--muted);width:38%;font-family:"IBM Plex Mono",monospace;font-size:.85rem}
+pre{background:var(--panelDark);border:1px solid var(--line2);border-radius:6px;padding:1rem;overflow-x:auto;font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:#d5d5d5;line-height:1.6}
+kbd{font-family:"IBM Plex Mono",monospace;font-size:.78rem;background:var(--btn);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:.1rem .4rem;color:var(--fg)}
+
+.final{text-align:center;padding:4rem 0}
+.final h2{font-size:1.9rem}
+.final p{max-width:52ch;margin:.7rem auto 1.6rem}
+footer{border-top:1px solid var(--line);padding:1.6rem 0;color:var(--muted);font-size:.85rem}
+.footin{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center}
+@media(max-width:520px){h1{font-size:1.7rem}.topin .cta{padding:.5rem .9rem;font-size:.9rem}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topin">
+    <div class="brand">ap_<b>SKmanager</b></div>
+    <a class="cta buy" href="#" style="padding:.45rem 1rem;min-height:38px">Get it on Gumroad</a>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Autodesk Maya 2023 – 2027</div>
+    <h1>Skin weights, without the guesswork.</h1>
+    <p class="lead">A focused weights manager that reads your selection, tells you exactly which joints are pulling it, and moves weight between them — respecting your Soft Selection falloff on every single operation.</p>
+    <div class="herocta">
+      <a class="cta buy" href="#">Get it on Gumroad</a>
+      <a class="cta ghost" href="#demo">Try it in your browser</a>
+      <span class="price">Single file · no dependencies · no plugins</span>
+    </div>
+    <div class="badges">
+      <span class="badge">PySide2 / PySide6 auto-detect</span>
+      <span class="badge">Soft selection aware</span>
+      <span class="badge">One undo chunk per op</span>
+      <span class="badge">vertex / edge / face</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="wrap">
+    <div class="sechead">
+      <h2>Try the workflow — no install</h2>
+      <p>A 2D mesh bound to three joints, with a deliberately bad blocky bind. Bend it, watch the elbow collapse, then fix it. The panel on the right mirrors the real tool.</p>
+    </div>
+
+    <div class="stage">
+      <div class="viewport">
+        <canvas id="vp" width="1288" height="470" aria-label="Interactive mesh bound to three joints"></canvas>
+        <div class="vpbar">
+          <div class="modes">
+            <button id="mBrush" class="on">Brush</button>
+            <button id="mMag">Magnifier</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="soft" checked> soft falloff</label>
+          <div class="grow"><label>bend</label><input type="range" id="bend" min="0" max="70" step="1" value="0"><span class="val" id="bendOut">0°</span></div>
+          <div class="grow"><label>brush</label><input type="range" id="rad" min="20" max="150" step="1" value="70"><span class="val" id="radOut">70</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head" id="pMesh">Mesh: arm_geo</div>
+        <div class="meta" id="pSkin">skinCluster: skinCluster1</div>
+        <div class="meta" id="pMode">Selection: none</div>
+        <div class="row">
+          <button id="bAnalyze">Analyze Selection</button>
+          <button id="bMag">Magnifier (region)</button>
+        </div>
+        <div class="jtable">
+          <div class="jhead"><span>Joint</span><span>Weight</span></div>
+          <div id="jlist"></div>
+        </div>
+        <div class="meta" id="pTarget">Move target (last clicked): -</div>
+        <div class="slid"><span>Strength</span><input type="range" id="str" min="0" max="100" step="1" value="50"><span class="val" id="strOut">0.50</span></div>
+        <div class="row"><button id="bCopy">Copy (N)</button><button id="bPaste">Paste (M)</button></div>
+        <div class="row"><button class="op" id="bMove">Move</button><button class="op" id="bAdd">Add</button></div>
+        <div class="row"><button class="op" id="bSm">Smooth (Alt+D)</button><button class="op" id="bAvg">Average (Alt+E)</button><button class="op" id="bHam">Hammer</button></div>
+        <div class="status" id="status">Drag on the mesh to select.</div>
+        <button id="bRst" style="background:transparent">Reset bind</button>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step"><b>Step 01</b><p>Push <em>bend</em> to 70. The elbow collapses — that is what a hard, blocky bind looks like in motion.</p></div>
+      <div class="step"><b>Step 02</b><p>Drag across the collapsed area, then hit <em>Smooth</em> a few times. The falloff keeps the fix local — no hard edge where your brush ended.</p></div>
+      <div class="step"><b>Step 03</b><p>Reset, uncheck <em>soft falloff</em>, and smooth again. That visible seam is what every non-soft-aware weight tool leaves behind.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sechead">
+      <h2>What it does</h2>
+      <p>Six operations, one influence list, and a magnifier. Nothing else — the point is to be faster than the Component Editor, not to replace it.</p>
+    </div>
+    <div class="grid three">
+      <div class="card"><span class="tag">Move</span><h3>Transfer weight between joints</h3><p>Pick source joints in the list, click the target last, drag the strength. The single most useful operation in skinning cleanup, and the reason this tool exists.</p></div>
+      <div class="card"><span class="tag">Magnifier</span><h3>What is pulling this vertex?</h3><p>Drag a rectangle over the viewport and get the joints influencing that screen region. Read-only, non-destructive, with a translucent overlay.</p></div>
+      <div class="card"><span class="tag">Soft selection</span><h3>Falloff on every operation</h3><p>Per-vertex falloff is read through Maya's rich selection and applied by Move, Add, Smooth, Average, Hammer and Paste. Your gradient stays a gradient.</p></div>
+      <div class="card"><span class="tag">Smooth / Average</span><h3>Laplacian, not a black box</h3><p>Smooth blends each vertex toward its real mesh neighbors. Average flattens the selection toward its own mean. Both scale by strength and falloff.</p></div>
+      <div class="card"><span class="tag">Copy / Paste</span><h3>Reuse a weight vector</h3><p>Grab the averaged weight vector of one area and drop it onto another — mirrored limbs, repeated shapes, a fix that worked once.</p></div>
+      <div class="card"><span class="tag">Hammer</span><h3>weightHammerVerts, blended</h3><p>Maya's own hammer, but falloff-blended so it does not hard-edge the soft selection you just set up.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <h2>Install</h2>
+        <p style="color:var(--muted);margin-bottom:1rem">Copy the file into your Maya scripts folder. That is the whole install.</p>
+        <pre>C:\Users\&lt;user&gt;\Documents\maya\scripts\ap_SKmanager.py
+
+import ap_SKmanager
+ap_SKmanager.show()</pre>
+        <h3 style="margin:1.6rem 0 .6rem">Shortcuts</h3>
+        <p style="color:#bdbdbd;font-size:.92rem"><kbd>N</kbd> copy &nbsp; <kbd>M</kbd> paste &nbsp; <kbd>Alt</kbd>+<kbd>D</kbd> smooth &nbsp; <kbd>Alt</kbd>+<kbd>E</kbd> average</p>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:.6rem">The Alt hotkeys use a temporary Maya hotkey set created on open and removed on close — your own hotkey setup is never modified permanently.</p>
+      </div>
+      <div>
+        <h2>Specs</h2>
+        <table class="spec">
+          <tr><td>Maya</td><td>2023 – 2027</td></tr>
+          <tr><td>Qt</td><td>PySide2 / PySide6, auto-detected at import</td></tr>
+          <tr><td>Dependencies</td><td>None. No plugins, no pip install.</td></tr>
+          <tr><td>Selection types</td><td>Mesh, vertex, edge, face — all converted to vertices</td></tr>
+          <tr><td>Soft selection</td><td>Read via MRichSelection, honored by every operation</td></tr>
+          <tr><td>Undo</td><td>Every operation is a single undo chunk</td></tr>
+          <tr><td>Delivery</td><td>One .py file + README</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Stop hunting for the joint that is pulling.</h2>
+    <p>Select it, read it, move it. Then get back to the rig.</p>
+    <a class="cta buy" href="#">Get it on Gumroad</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap footin">
+    <span class="mono">ap_SKmanager — AndersonAugP</span>
+    <span>The demo above is a browser simulation of the workflow, not the tool itself.</span>
+  </div>
+</footer>
+
+<script>
+var GUMROAD_URL = "https://auglorart.gumroad.com/l/wjizwf";
+document.querySelectorAll('a.buy').forEach(function(a){a.href=GUMROAD_URL;a.target="_blank";a.rel="noopener";});
+
+(function(){
+var C=document.getElementById('vp'),X=C.getContext('2d');
+var NX=36,NY=9,X0=70,X1=1218,Y0=150,Y1=330;
+var JC=['#8b82ff','#25b487','#e2703f'],JN=['jnt_shoulder','jnt_elbow','jnt_wrist'];
+var P=[[250,240],[644,240],[1038,240]];
+var V=[],W=[],sel={},selJ={},target=null,clip=null;
+var drag=false,mode='brush',magA=null,magB=null,readonly=false;
+var $=function(id){return document.getElementById(id);};
+
+function build(){V=[];W=[];
+ for(var j=0;j<NY;j++)for(var i=0;i<NX;i++){
+  var x=X0+(X1-X0)*i/(NX-1),y=Y0+(Y1-Y0)*j/(NY-1);V.push([x,y]);
+  var b=0,bd=1e9;for(var k=0;k<3;k++){var d=Math.abs(x-P[k][0]);if(d<bd){bd=d;b=k;}}
+  var w=[0,0,0];w[b]=1;W.push(w);}}
+
+function rot(p,t){var c=Math.cos(t),s=Math.sin(t);
+ return [c,-s,s,c,p[0]-c*p[0]+s*p[1],p[1]-s*p[0]-c*p[1]];}
+function mul(A,B){return [A[0]*B[0]+A[1]*B[2],A[0]*B[1]+A[1]*B[3],A[2]*B[0]+A[3]*B[2],
+ A[2]*B[1]+A[3]*B[3],A[0]*B[4]+A[1]*B[5]+A[4],A[2]*B[4]+A[3]*B[5]+A[5]];}
+function ap(M,p){return [M[0]*p[0]+M[1]*p[1]+M[4],M[2]*p[0]+M[3]*p[1]+M[5]];}
+function mats(){var a=+$('bend').value*Math.PI/180,M0=[1,0,0,1,0,0];
+ var M1=mul(M0,rot(P[1],a)),M2=mul(M1,rot(ap(M1,P[2]),a));return [M0,M1,M2];}
+function posed(){var M=mats(),o=[];
+ for(var i=0;i<V.length;i++){var x=0,y=0;
+  for(var k=0;k<3;k++){if(W[i][k]<1e-6)continue;var q=ap(M[k],V[i]);x+=W[i][k]*q[0];y+=W[i][k]*q[1];}
+  o.push([x,y]);}return o;}
+
+function hx(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
+var JRGB=JC.map(hx);
+function col(w){var r=0,g=0,b=0;for(var k=0;k<3;k++){r+=w[k]*JRGB[k][0];g+=w[k]*JRGB[k][1];b+=w[k]*JRGB[k][2];}
+ return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';}
+
+function draw(){var p=posed();X.clearRect(0,0,C.width,C.height);
+ for(var j=0;j<NY-1;j++)for(var i=0;i<NX-1;i++){
+  var a=j*NX+i,b=a+1,c=a+NX+1,d=a+NX,w=[0,0,0];
+  [a,b,c,d].forEach(function(n){for(var k=0;k<3;k++)w[k]+=W[n][k]/4;});
+  X.fillStyle=col(w);X.beginPath();X.moveTo(p[a][0],p[a][1]);X.lineTo(p[b][0],p[b][1]);
+  X.lineTo(p[c][0],p[c][1]);X.lineTo(p[d][0],p[d][1]);X.closePath();X.fill();}
+ X.lineWidth=3;
+ for(var n in sel){var f=sel[n];X.strokeStyle='rgba(255,196,60,'+(0.3+0.7*f)+')';
+  X.beginPath();X.arc(p[n][0],p[n][1],4+7*f,0,6.2832);X.stroke();}
+ if(magA&&magB){var x0=Math.min(magA[0],magB[0]),y0=Math.min(magA[1],magB[1]);
+  var w2=Math.abs(magB[0]-magA[0]),h2=Math.abs(magB[1]-magA[1]);
+  X.fillStyle='rgba(0,200,120,0.18)';X.fillRect(x0,y0,w2,h2);
+  X.strokeStyle='rgba(0,220,140,0.9)';X.lineWidth=2;X.strokeRect(x0,y0,w2,h2);}
+ var M=mats(),jp=[ap(M[0],P[0]),ap(M[1],P[1]),ap(M[2],P[2])];
+ X.lineWidth=6;X.strokeStyle='rgba(160,160,160,.5)';X.beginPath();
+ X.moveTo(jp[0][0],jp[0][1]);X.lineTo(jp[1][0],jp[1][1]);X.lineTo(jp[2][0],jp[2][1]);X.stroke();
+ for(var k=0;k<3;k++){X.fillStyle=JC[k];X.beginPath();X.arc(jp[k][0],jp[k][1],12,0,6.2832);X.fill();
+  X.fillStyle='rgba(255,255,255,.85)';X.font='500 17px IBM Plex Mono, monospace';X.textAlign='center';
+  X.fillText(JN[k].replace('jnt_',''),jp[k][0],jp[k][1]-22);}}
+
+function avgW(){var t=[0,0,0],s=0;
+ for(var n in sel){var f=sel[n];s+=f;for(var k=0;k<3;k++)t[k]+=W[n][k]*f;}
+ if(s<=0)return null;return t.map(function(v){return v/s;});}
+function count(){var n=0;for(var i in sel)n++;return n;}
+
+function refresh(){draw();
+ var a=avgW(),L=$('jlist'),h='',idx=[0,1,2];
+ if(a)idx.sort(function(x,y){return a[y]-a[x];});
+ idx.forEach(function(k){var v=a?a[k]:0,cls=selJ[k]?(target===k?'jrow sel tgt':'jrow sel'):'jrow';
+  h+='<div class="'+cls+'" data-j="'+k+'"><span class="dot" style="background:'+JC[k]+'"></span>'+
+  '<span>'+JN[k]+'</span><span class="w">'+v.toFixed(3)+'</span></div>';});
+ L.innerHTML=h;
+ Array.prototype.forEach.call(L.children,function(r){r.onclick=function(){
+  if(readonly){say('Magnifier result is read-only. Switch to Brush to edit.');return;}
+  var k=+r.dataset.j;selJ[k]=!selJ[k];
+  if(selJ[k])target=k;else if(target===k)target=null;refresh();};});
+ $('pTarget').textContent='Move target (last clicked): '+(target!==null?JN[target]:'-');
+ var n=count();
+ $('pMode').textContent='Selection: '+(n?n+' verts'+($('soft').checked&&mode==='brush'?' (soft)':''):'none')+
+  (readonly?' — read-only':'');}
+
+function say(m){$('status').textContent=m;}
+function norm(w){var s=w[0]+w[1]+w[2];return s<=1e-9?[1,0,0]:w.map(function(v){return v/s;});}
+function S(){return +$('str').value/100;}
+function guard(){if(readonly){say('Magnifier result is read-only. Switch to Brush to edit.');return false;}
+ if(!count()){say('Nothing selected. Drag on the mesh first.');return false;}return true;}
+function done(op){refresh();say(op+' — '+count()+' verts at strength '+S().toFixed(2)+
+ ($('soft').checked?', falloff applied.':', no falloff.'));}
+function each(fn){for(var i in sel)fn(+i,sel[i]);}
+
+$('bMove').onclick=function(){if(!guard())return;
+ if(target===null){say('Click a joint in the list to set the target.');return;}
+ var src=[0,1,2].filter(function(k){return selJ[k]&&k!==target;});
+ if(!src.length){say('Select one or more source joints, then click the target last.');return;}
+ each(function(i,f){var fr=Math.min(1,S()*f),m=0;
+  src.forEach(function(k){var d=W[i][k]*fr;W[i][k]-=d;m+=d;});W[i][target]+=m;});
+ done('Move');};
+$('bAdd').onclick=function(){if(!guard())return;
+ if(target===null){say('Click a joint in the list first.');return;}
+ each(function(i,f){W[i][target]+=S()*f;W[i]=norm(W[i]);});done('Add');};
+function smooth(scale){var cp=W.map(function(w){return w.slice();});
+ each(function(i,f){var r=(i/NX)|0,c=i%NX,t=[0,0,0],n=0;
+  [[0,1],[0,-1],[1,0],[-1,0]].forEach(function(d){var rr=r+d[0],cc=c+d[1];
+   if(rr<0||rr>=NY||cc<0||cc>=NX)return;var m=rr*NX+cc;
+   for(var k=0;k<3;k++)t[k]+=cp[m][k];n++;});
+  if(!n)return;var b=Math.min(1,scale*f);
+  for(var k=0;k<3;k++)W[i][k]+=(t[k]/n-W[i][k])*b;W[i]=norm(W[i]);});}
+$('bSm').onclick=function(){if(!guard())return;smooth(S());done('Smooth');};
+$('bHam').onclick=function(){if(!guard())return;smooth(1);done('Hammer');};
+$('bAvg').onclick=function(){if(!guard())return;var a=avgW();if(!a)return;
+ each(function(i,f){var b=Math.min(1,S()*f);
+  for(var k=0;k<3;k++)W[i][k]+=(a[k]-W[i][k])*b;W[i]=norm(W[i]);});done('Average');};
+$('bCopy').onclick=function(){var a=avgW();if(!a){say('Nothing selected to copy.');return;}
+ clip=a.slice();say('Copied ['+a.map(function(v){return v.toFixed(2);}).join(', ')+']');};
+$('bPaste').onclick=function(){if(!guard())return;if(!clip){say('Copy a weight vector first (N).');return;}
+ each(function(i,f){var b=Math.min(1,S()*f);
+  for(var k=0;k<3;k++)W[i][k]+=(clip[k]-W[i][k])*b;W[i]=norm(W[i]);});done('Paste');};
+$('bRst').onclick=function(){build();sel={};selJ={};target=null;readonly=false;magA=magB=null;
+ refresh();say('Bind reset to a hard, blocky default.');};
+$('bAnalyze').onclick=function(){refresh();say(count()?'Analyzed '+count()+' verts.':'Nothing selected. Drag on the mesh first.');};
+
+function setMode(m){mode=m;magA=magB=null;
+ $('mBrush').className=m==='brush'?'on':'';$('mMag').className=m==='mag'?'on':'';
+ if(m==='mag'){readonly=true;say('Magnifier: drag a rectangle to list the joints in that region.');}
+ else{readonly=false;say('Brush: drag on the mesh to select.');}
+ sel={};refresh();}
+$('mBrush').onclick=function(){setMode('brush');};
+$('mMag').onclick=function(){setMode('mag');};
+$('bMag').onclick=function(){setMode('mag');};
+
+function pt(e){var r=C.getBoundingClientRect();
+ return [(e.clientX-r.left)*C.width/r.width,(e.clientY-r.top)*C.height/r.height];}
+function brush(m){var R=+$('rad').value*1.9,sf=$('soft').checked,p=posed();
+ for(var i=0;i<p.length;i++){var d=Math.hypot(p[i][0]-m[0],p[i][1]-m[1]);if(d>R)continue;
+  var t=1-d/R,f=sf?t*t*(3-2*t):1;if(!(i in sel)||sel[i]<f)sel[i]=f;}}
+function magPick(){if(!magA||!magB)return;var p=posed(),sel2={};
+ var x0=Math.min(magA[0],magB[0]),x1=Math.max(magA[0],magB[0]);
+ var y0=Math.min(magA[1],magB[1]),y1=Math.max(magA[1],magB[1]);
+ for(var i=0;i<p.length;i++)if(p[i][0]>=x0&&p[i][0]<=x1&&p[i][1]>=y0&&p[i][1]<=y1)sel2[i]=1;
+ sel=sel2;}
+function onDown(e){drag=true;
+ if(mode==='brush'){sel={};brush(pt(e));refresh();}
+ else{magA=pt(e);magB=magA;sel={};refresh();}}
+function onMove(e){if(!drag)return;
+ if(mode==='brush'){brush(pt(e));refresh();}
+ else{magB=pt(e);magPick();refresh();}}
+function onUp(){if(!drag)return;drag=false;
+ if(mode==='mag'){var n=count();magA=magB=null;refresh();
+  say(n?'Magnifier: '+n+' verts in region — influences listed above (read-only).':'Magnifier: no vertices in that region.');}
+ else say(count()+' verts selected.');}
+C.addEventListener('mousedown',onDown);C.addEventListener('mousemove',onMove);
+window.addEventListener('mouseup',onUp);
+C.addEventListener('touchstart',function(e){onDown(e.touches[0]);e.preventDefault();},{passive:false});
+C.addEventListener('touchmove',function(e){onMove(e.touches[0]);e.preventDefault();},{passive:false});
+window.addEventListener('touchend',onUp);
+
+['bend','rad'].forEach(function(id){var el=$(id);
+ el.oninput=function(){$(id+'Out').textContent=el.value+(id==='bend'?'°':'');if(id==='bend')draw();};});
+$('str').oninput=function(){$('strOut').textContent=(this.value/100).toFixed(2);};
+$('soft').onchange=function(){sel={};refresh();};
+
+document.addEventListener('keydown',function(e){
+ var r=$('demo').getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight)return;
+ if(e.target.tagName==='INPUT')return;var k=e.key.toLowerCase();
+ if(e.altKey&&k==='d'){e.preventDefault();$('bSm').click();}
+ else if(e.altKey&&k==='e'){e.preventDefault();$('bAvg').click();}
+ else if(k==='n'){$('bCopy').click();}
+ else if(k==='m'){$('bPaste').click();}});
+
+build();refresh();
+})();
+</script>
+</body>
+</html>
